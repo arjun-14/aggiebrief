@@ -415,7 +415,7 @@ class _InterviewCardContent extends StatelessWidget {
           ),
           child: Center(
             child: Text(
-              iv.companyName[0],
+              iv.intervieweeName.isNotEmpty ? iv.intervieweeName[0] : iv.companyName[0],
               style: GoogleFonts.spaceGrotesk(
                 color: iv.status.color,
                 fontSize: 18,
@@ -433,7 +433,7 @@ class _InterviewCardContent extends StatelessWidget {
                 children: [
                   Expanded(
                     child: Text(
-                      iv.companyName,
+                      iv.intervieweeName.isNotEmpty ? iv.intervieweeName : iv.intervieweeEmail,
                       style: GoogleFonts.spaceGrotesk(
                         color: AppColors.textPrimary,
                         fontSize: 14,
@@ -446,7 +446,7 @@ class _InterviewCardContent extends StatelessWidget {
               ),
               const SizedBox(height: 4),
               Text(
-                iv.intervieweeEmail,
+                iv.companyName,
                 style: GoogleFonts.inter(color: AppColors.textSecondary, fontSize: 12),
               ),
               if (showDate)

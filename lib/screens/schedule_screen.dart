@@ -34,6 +34,7 @@ class ScheduleScreen extends ConsumerStatefulWidget {
 class _ScheduleScreenState extends ConsumerState<ScheduleScreen> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _interviewerCtrl;
+  final _intervieweeNameCtrl = TextEditingController();
   final _intervieweeEmailCtrl = TextEditingController();
   final _linkedinCtrl = TextEditingController();
   final _meetingCtrl = TextEditingController();
@@ -58,6 +59,7 @@ class _ScheduleScreenState extends ConsumerState<ScheduleScreen> {
   @override
   void dispose() {
     _interviewerCtrl.dispose();
+    _intervieweeNameCtrl.dispose();
     _intervieweeEmailCtrl.dispose();
     _linkedinCtrl.dispose();
     _meetingCtrl.dispose();
@@ -139,6 +141,7 @@ class _ScheduleScreenState extends ConsumerState<ScheduleScreen> {
     final interview = InterviewModel(
       id: const Uuid().v4(),
       interviewerName: _interviewerCtrl.text.trim(),
+      intervieweeName: _intervieweeNameCtrl.text.trim(),
       intervieweeEmail: _intervieweeEmailCtrl.text.trim(),
       dateTime: dateTime,
       linkedinUrl: _linkedinCtrl.text.trim().isEmpty ? null : _linkedinCtrl.text.trim(),
@@ -291,6 +294,17 @@ class _ScheduleScreenState extends ConsumerState<ScheduleScreen> {
                           title: 'Interviewee',
                           child: Column(
                             children: [
+                              TextFormField(
+                                controller: _intervieweeNameCtrl,
+                                style: GoogleFonts.inter(color: AppColors.textPrimary),
+                                decoration: const InputDecoration(
+                                  labelText: 'Interviewee Name',
+                                  prefixIcon: Icon(Icons.person_outline, size: 18),
+                                ),
+                                validator: (v) =>
+                                    v == null || v.isEmpty ? 'Required' : null,
+                              ),
+                              const SizedBox(height: 12),
                               TextFormField(
                                 controller: _intervieweeEmailCtrl,
                                 keyboardType: TextInputType.emailAddress,

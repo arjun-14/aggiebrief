@@ -33,8 +33,6 @@ class _InterviewDetailPanelState extends ConsumerState<InterviewDetailPanel> {
   Timer? _briefTimer;
   Timer? _packetTimer;
   Timer? _insightsTimer;
-  int _briefAttempts = 0;
-  int _packetAttempts = 0;
   int _insightsAttempts = 0;
   bool _uploadingTranscript = false;
 
@@ -56,34 +54,28 @@ class _InterviewDetailPanelState extends ConsumerState<InterviewDetailPanel> {
     super.dispose();
   }
 
+  // Polls every 10 seconds indefinitely until brief arrives.
   void _pollBrief() {
-    _briefTimer = Timer.periodic(const Duration(seconds: 5), (_) async {
-      if (_briefAttempts >= 5) {
-        _briefTimer?.cancel();
-        if (mounted) setState(() => _briefLoading = false);
-        return;
-      }
-      _briefAttempts++;
-      final api = ref.read(apiServiceProvider);
-      final b = await api.getInterviewBrief(widget.interview.id);
-      if (b != null) {
-        _briefTimer?.cancel();
-        if (mounted) setState(() { _brief = b; _briefLoading = false; });
-      }
-    });
-    // Also try immediately
     Future.microtask(() async {
       final api = ref.read(apiServiceProvider);
       final b = await api.getInterviewBrief(widget.interview.id);
       if (b != null) {
-        _briefTimer?.cancel();
         if (mounted) setState(() { _brief = b; _briefLoading = false; });
       } else {
         if (mounted) setState(() => _briefLoading = false);
+        _briefTimer = Timer.periodic(const Duration(seconds: 10), (_) async {
+          final api2 = ref.read(apiServiceProvider);
+          final b2 = await api2.getInterviewBrief(widget.interview.id);
+          if (b2 != null) {
+            _briefTimer?.cancel();
+            if (mounted) setState(() { _brief = b2; _briefLoading = false; });
+          }
+        });
       }
     });
   }
 
+  // Polls every 10 seconds indefinitely until packet arrives.
   void _pollPacket() {
     Future.microtask(() async {
       final api = ref.read(apiServiceProvider);
@@ -92,14 +84,12 @@ class _InterviewDetailPanelState extends ConsumerState<InterviewDetailPanel> {
         if (mounted) setState(() { _packet = p; _packetLoading = false; });
       } else {
         if (mounted) setState(() => _packetLoading = false);
-        _packetTimer = Timer.periodic(const Duration(seconds: 5), (_) async {
-          if (_packetAttempts >= 5) { _packetTimer?.cancel(); return; }
-          _packetAttempts++;
+        _packetTimer = Timer.periodic(const Duration(seconds: 10), (_) async {
           final api2 = ref.read(apiServiceProvider);
           final p2 = await api2.getInterviewPacket(widget.interview.id);
           if (p2 != null) {
             _packetTimer?.cancel();
-            if (mounted) setState(() => _packet = p2);
+            if (mounted) setState(() { _packet = p2; _packetLoading = false; });
           }
         });
       }
@@ -273,7 +263,8 @@ class _InterviewDetailPanelState extends ConsumerState<InterviewDetailPanel> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  InfoRow(icon: Icons.person_outline, label: 'Interviewee', value: iv.intervieweeEmail),
+                  InfoRow(icon: Icons.person_outline, label: 'Interviewee', value: iv.intervieweeName.isNotEmpty ? iv.intervieweeName : iv.intervieweeEmail),
+                  InfoRow(icon: Icons.email_outlined, label: 'Email', value: iv.intervieweeEmail),
                   InfoRow(icon: Icons.calendar_today_outlined, label: 'Date', value: dateStr),
                   InfoRow(icon: Icons.business_outlined, label: 'Industry', value: iv.industry),
                   if (iv.meetingLink != null && iv.meetingLink!.isNotEmpty)

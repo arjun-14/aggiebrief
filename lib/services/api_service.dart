@@ -1,11 +1,12 @@
 import 'dart:async';
+import 'dart:convert';
 import 'package:dio/dio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../models/models.dart';
 
 // Toggle between mock and real API
-const bool useMockApi = true;
-const String baseUrl = 'https://api.aggiebrief.com';
+const bool useMockApi = false;
+const String baseUrl = 'https://2f8i344kpj.execute-api.us-west-2.amazonaws.com/development';
 
 // ─────────────────────────────────────────────
 // Abstract ApiService
@@ -47,22 +48,37 @@ class RealApiService implements ApiService {
     ));
   }
 
+  // Unwraps the Lambda response envelope when API Gateway proxy integration
+  // is not enabled. Returns the actual payload (Map or List).
+  dynamic _unwrap(dynamic data) {
+    if (data is Map && data['body'] != null) {
+      final body = data['body'];
+      return body is String ? json.decode(body) : body;
+    }
+    return data;
+  }
+
   @override
   Future<UserModel> login(String email, String password) async {
-    final res = await _dio.post('/auth/login', data: {'email': email, 'password': password});
-    return UserModel.fromJson(res.data as Map<String, dynamic>);
+    // Auth not implemented yet — bypass network call and return a local user
+    return UserModel(
+      id: 'local-user',
+      name: email.split('@')[0].replaceAll('.', ' ').toUpperCase(),
+      email: email,
+      token: 'no-auth',
+    );
   }
 
   @override
   Future<InterviewModel> createInterview(InterviewModel data) async {
     final res = await _dio.post('/interviews', data: data.toJson());
-    return InterviewModel.fromJson(res.data as Map<String, dynamic>);
+    return InterviewModel.fromJson(_unwrap(res.data) as Map<String, dynamic>);
   }
 
   @override
   Future<List<InterviewModel>> getInterviews() async {
     final res = await _dio.get('/interviews');
-    return (res.data as List<dynamic>)
+    return (_unwrap(res.data) as List<dynamic>)
         .map((e) => InterviewModel.fromJson(e as Map<String, dynamic>))
         .toList();
   }
@@ -70,15 +86,17 @@ class RealApiService implements ApiService {
   @override
   Future<BriefModel?> getInterviewBrief(String id) async {
     final res = await _dio.get('/interviews/$id/brief');
-    if (res.data == null) return null;
-    return BriefModel.fromJson(res.data as Map<String, dynamic>);
+    final data = _unwrap(res.data);
+    if (data == null) return null;
+    return BriefModel.fromJson(data as Map<String, dynamic>);
   }
 
   @override
   Future<PacketModel?> getInterviewPacket(String id) async {
     final res = await _dio.get('/interviews/$id/packet');
-    if (res.data == null) return null;
-    return PacketModel.fromJson(res.data as Map<String, dynamic>);
+    final data = _unwrap(res.data);
+    if (data == null) return null;
+    return PacketModel.fromJson(data as Map<String, dynamic>);
   }
 
   @override
@@ -88,24 +106,21 @@ class RealApiService implements ApiService {
 
   @override
   Future<void> uploadTranscript(String id, dynamic file, String? text) async {
-    final formData = FormData.fromMap({
-      if (file != null) 'file': file,
-      if (text != null) 'text': text,
-    });
-    await _dio.post('/interviews/$id/transcript', data: formData);
+    await _dio.post('/interviews/$id/transcript', data: {'text': text});
   }
 
   @override
   Future<InsightsModel?> getInsights(String id) async {
     final res = await _dio.get('/interviews/$id/insights');
-    if (res.data == null) return null;
-    return InsightsModel.fromJson(res.data as Map<String, dynamic>);
+    final data = _unwrap(res.data);
+    if (data == null) return null;
+    return InsightsModel.fromJson(data as Map<String, dynamic>);
   }
 
   @override
   Future<InsightsSummaryModel> getInsightsSummary() async {
     final res = await _dio.get('/insights/summary');
-    return InsightsSummaryModel.fromJson(res.data as Map<String, dynamic>);
+    return InsightsSummaryModel.fromJson(_unwrap(res.data) as Map<String, dynamic>);
   }
 }
 
@@ -117,6 +132,7 @@ class MockApiService implements ApiService {
     InterviewModel(
       id: 'iv-001',
       interviewerName: 'Dr. Sarah Mitchell',
+      intervieweeName: 'Juan Rodriguez',
       intervieweeEmail: 'j.rodriguez@dell.com',
       dateTime: DateTime.now().add(const Duration(days: 2, hours: 10)),
       linkedinUrl: 'https://linkedin.com/in/jrodriguez',
@@ -130,6 +146,7 @@ class MockApiService implements ApiService {
     InterviewModel(
       id: 'iv-002',
       interviewerName: 'Dr. Sarah Mitchell',
+      intervieweeName: 'Michelle Chen',
       intervieweeEmail: 'm.chen@chevron.com',
       dateTime: DateTime.now().add(const Duration(days: 5, hours: 14)),
       meetingLink: 'https://teams.microsoft.com/meet/abc123',
@@ -141,6 +158,7 @@ class MockApiService implements ApiService {
     InterviewModel(
       id: 'iv-003',
       interviewerName: 'Dr. Sarah Mitchell',
+      intervieweeName: 'Alex Thompson',
       intervieweeEmail: 'a.thompson@heb.com',
       dateTime: DateTime.now().subtract(const Duration(days: 3)),
       companyName: 'H-E-B Grocery',
@@ -262,6 +280,7 @@ class MockApiService implements ApiService {
     final created = InterviewModel(
       id: 'iv-${DateTime.now().millisecondsSinceEpoch}',
       interviewerName: data.interviewerName,
+      intervieweeName: data.intervieweeName,
       intervieweeEmail: data.intervieweeEmail,
       dateTime: data.dateTime,
       linkedinUrl: data.linkedinUrl,

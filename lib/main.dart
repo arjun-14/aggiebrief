@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../files/providers/providers.dart';
-import '../files/utils/theme.dart';
-import '../files/utils/router.dart';
+import '../providers/providers.dart';
+import '../utils/theme.dart';
+import '../utils/router.dart';
 
 void main() {
   runApp(const ProviderScope(child: AggieBriefApp()));

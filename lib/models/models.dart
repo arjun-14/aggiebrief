@@ -66,6 +66,7 @@ extension InterviewStatusExt on InterviewStatus {
 class InterviewModel {
   final String id;
   final String interviewerName;
+  final String intervieweeName;
   final String intervieweeEmail;
   final DateTime dateTime;
   final String? linkedinUrl;
@@ -79,6 +80,7 @@ class InterviewModel {
   const InterviewModel({
     required this.id,
     required this.interviewerName,
+    required this.intervieweeName,
     required this.intervieweeEmail,
     required this.dateTime,
     this.linkedinUrl,
@@ -93,6 +95,7 @@ class InterviewModel {
   factory InterviewModel.fromJson(Map<String, dynamic> j) => InterviewModel(
         id: j['id'] as String,
         interviewerName: j['interviewerName'] as String,
+        intervieweeName: j['intervieweeName'] as String? ?? '',
         intervieweeEmail: j['intervieweeEmail'] as String,
         dateTime: DateTime.parse(j['dateTime'] as String),
         linkedinUrl: j['linkedinUrl'] as String?,
@@ -113,6 +116,7 @@ class InterviewModel {
   Map<String, dynamic> toJson() => {
         'id': id,
         'interviewerName': interviewerName,
+        'intervieweeName': intervieweeName,
         'intervieweeEmail': intervieweeEmail,
         'dateTime': dateTime.toIso8601String(),
         'linkedinUrl': linkedinUrl,
@@ -127,6 +131,7 @@ class InterviewModel {
   InterviewModel copyWith({InterviewStatus? status}) => InterviewModel(
         id: id,
         interviewerName: interviewerName,
+        intervieweeName: intervieweeName,
         intervieweeEmail: intervieweeEmail,
         dateTime: dateTime,
         linkedinUrl: linkedinUrl,
